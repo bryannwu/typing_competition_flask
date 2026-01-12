@@ -1,0 +1,16 @@
+{
+  "name": "typing-competition-next",
+  "private": true,
+  "packageManager": "bun@1.1.26",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "better-sqlite3": "9.4.5",
+    "next": "14.2.5",
+    "react": "18.2.0",
+    "react-dom": "18.2.0"
+  }
+}
