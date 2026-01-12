@@ -47,7 +47,8 @@ let gameState = {
   endTime: null,       // 结束时间
   timerInterval: null, // 计时器
   isRunning: false,    // 是否进行中
-  isFinished: false    // 是否完成
+  isFinished: false,   // 是否完成
+  lastSubmit: null     // 最近一次提交数据
 };
 
 // 排行榜刷新间隔（毫秒）
@@ -56,6 +57,17 @@ let leaderboardInterval = null;
 
 // 计时器显示状态
 let timerVisible = false;
+
+const BEST_ENCOURAGEMENTS = [
+  '太棒了！新纪录到手！',
+  '实力拉满！继续保持！',
+  '今天状态爆棚！再接再厉！'
+];
+const TRY_AGAIN_ENCOURAGEMENTS = [
+  '已经很接近啦，再冲一次！',
+  '发挥不错，继续加油！',
+  '稳稳进步中，再试一局！'
+];
 
 // DOM 元素
 const elements = {
@@ -77,6 +89,7 @@ const elements = {
   resultTime: document.getElementById('resultTime'),
   resultInfo: document.getElementById('resultInfo'),
   btnPlayAgain: document.getElementById('btnPlayAgain'),
+  btnRetrySubmit: document.getElementById('btnRetrySubmit'),
   leaderboardContent: document.getElementById('leaderboardContent'),
   totalPlayers: document.getElementById('totalPlayers'),
   refreshHint: document.getElementById('refreshHint')
@@ -128,7 +141,12 @@ function renderPracticeText() {
   gameState.chars.split('').forEach((char, index) => {
     const span = document.createElement('span');
     span.className = 'char';
-    span.textContent = char;
+    if (char === ' ') {
+      span.textContent = '空';
+      span.classList.add('space');
+    } else {
+      span.textContent = char;
+    }
 
     if (index < gameState.currentIndex) {
       span.classList.add('done');
@@ -158,7 +176,10 @@ function updateKeyboardHighlight(targetKey) {
   }
 
   // 更新提示
-  elements.hintKey.textContent = targetKey;
+  elements.hintKey.textContent = targetKey === ' ' ? '空格' : targetKey.toUpperCase();
+  if (elements.hintKey) {
+    elements.hintKey.classList.toggle('is-wide', targetKey === ' ');
+  }
 }
 
 /**
@@ -258,8 +279,14 @@ async function fetchQuestion() {
   } catch (error) {
     console.error('获取题目失败:', error);
     // 本地生成备用
-    const keys = 'ASDFGHJKL';
-    return Array.from({ length: 50 }, () => keys[Math.floor(Math.random() * keys.length)]).join('');
+    const practiceKeys = 'ASDFGHJKL ';
+    const otherKeys = 'QWERTYUIOPZXCVBNM';
+    let chars = '';
+    for (let i = 0; i < 50; i += 1) {
+      const pool = Math.random() < 0.8 ? practiceKeys : otherKeys;
+      chars += pool[Math.floor(Math.random() * pool.length)];
+    }
+    return chars;
   }
 }
 
@@ -361,7 +388,9 @@ function showResult(time, submitResult) {
   if (submitResult.success) {
     let info = '';
     if (submitResult.is_best) {
+      const encourage = BEST_ENCOURAGEMENTS[Math.floor(Math.random() * BEST_ENCOURAGEMENTS.length)];
       info += `<p class="best">恭喜！刷新个人最佳记录！</p>`;
+      info += `<p class="encourage">${encourage}</p>`;
       // 添加新纪录样式
       if (modalContent) {
         modalContent.classList.add('new-record');
@@ -369,7 +398,9 @@ function showResult(time, submitResult) {
       // 触发彩带效果
       triggerConfetti();
     } else {
+      const encourage = TRY_AGAIN_ENCOURAGEMENTS[Math.floor(Math.random() * TRY_AGAIN_ENCOURAGEMENTS.length)];
       info += `<p>个人最佳: ${submitResult.best_time.toFixed(1)}秒</p>`;
+      info += `<p class="encourage encourage-soft">${encourage}</p>`;
       if (modalContent) {
         modalContent.classList.remove('new-record');
       }
@@ -381,6 +412,15 @@ function showResult(time, submitResult) {
     if (modalContent) {
       modalContent.classList.remove('new-record');
     }
+  }
+
+  if (modalContent) {
+    modalContent.classList.toggle('show-retry', !submitResult.success);
+  }
+
+  if (elements.btnRetrySubmit) {
+    elements.btnRetrySubmit.disabled = false;
+    elements.btnRetrySubmit.textContent = '重新提交';
   }
 
   elements.resultModal.classList.add('show');
@@ -448,12 +488,34 @@ async function gameFinished() {
   const accuracy = total > 0 ? Math.round((gameState.correctCount / total) * 100) : 100;
 
   // 提交成绩（包含正确率）
+  gameState.lastSubmit = { time, accuracy };
   const result = await submitScore(time, accuracy);
 
   // 刷新排行榜
   await loadLeaderboard();
 
   // 显示结果
+  showResult(time, result);
+}
+
+/**
+ * 重新提交成绩
+ */
+async function retrySubmit() {
+  if (!gameState.lastSubmit) return;
+
+  if (elements.btnRetrySubmit) {
+    elements.btnRetrySubmit.disabled = true;
+    elements.btnRetrySubmit.textContent = '提交中...';
+  }
+
+  const { time, accuracy } = gameState.lastSubmit;
+  const result = await submitScore(time, accuracy);
+
+  if (result.success) {
+    await loadLeaderboard();
+  }
+
   showResult(time, result);
 }
 
@@ -467,13 +529,15 @@ function handleKeyPress(e) {
   // 已完成则忽略
   if (gameState.isFinished) return;
 
-  const key = e.key;
+  const key = (e.key === 'Spacebar' || e.key === 'Space') ? ' ' : e.key;
+  const isSpace = key === ' ';
+  const isLetter = key.length === 1 && /[a-zA-Z]/.test(key);
 
-  // 只处理字母键（基准键练习）
-  if (key.length === 1 && /[a-zA-Z]/.test(key)) {
+  // 处理字母键和空格键
+  if (isLetter || isSpace) {
     e.preventDefault();
 
-    const pressedKey = key.toUpperCase();
+    const pressedKey = isSpace ? ' ' : key.toUpperCase();
     const expectedKey = gameState.chars[gameState.currentIndex];
 
     // 第一次按键开始计时
@@ -531,7 +595,8 @@ async function startNewGame() {
     endTime: null,
     timerInterval: null,
     isRunning: false,
-    isFinished: false
+    isFinished: false,
+    lastSubmit: null
   };
 
   // 重置显示
@@ -614,6 +679,11 @@ async function init() {
 
   // 再来一局按钮
   elements.btnPlayAgain.addEventListener('click', startNewGame);
+
+  // 重新提交按钮
+  if (elements.btnRetrySubmit) {
+    elements.btnRetrySubmit.addEventListener('click', retrySubmit);
+  }
 
   // 点击弹窗外部关闭
   elements.resultModal.addEventListener('click', (e) => {

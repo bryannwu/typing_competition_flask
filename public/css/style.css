@@ -581,6 +581,12 @@ body::after {
   animation: pulse-hint 2s ease-in-out infinite;
   position: relative;
   border: 2px solid rgba(255, 255, 255, 0.7);
+  white-space: nowrap;
+}
+
+.hint-key.is-wide {
+  width: 96px;
+  font-size: 24px;
 }
 
 .hint-key::after {
@@ -1141,14 +1147,14 @@ body::after {
 
 .rank-time {
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--teal);
 }
 
 .rank-accuracy {
   font-family: var(--font-body);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--gray-500);
 }
@@ -1368,6 +1374,18 @@ body::after {
   font-size: 19px;
 }
 
+.result-modal .result-info .encourage {
+  color: var(--teal-dark);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 16px;
+}
+
+.result-modal .result-info .encourage-soft {
+  color: var(--gray-600);
+  font-size: 14px;
+}
+
 .result-modal .result-info .rank {
   color: var(--coral);
   font-family: var(--font-display);
@@ -1378,6 +1396,14 @@ body::after {
   display: flex;
   gap: 14px;
   justify-content: center;
+}
+
+.result-modal .btn-retry {
+  display: none;
+}
+
+.result-modal.show-retry .btn-retry {
+  display: inline-flex;
 }
 
 /* New Record Effect */
@@ -1694,6 +1720,11 @@ body::after {
     font-size: 30px;
   }
 
+  .hint-key.is-wide {
+    width: 88px;
+    font-size: 20px;
+  }
+
   .timer span {
     font-size: 26px;
   }
@@ -1741,6 +1772,11 @@ body::after {
     width: 54px;
     height: 54px;
     font-size: 26px;
+  }
+
+  .hint-key.is-wide {
+    width: 76px;
+    font-size: 18px;
   }
 
   .timer span {

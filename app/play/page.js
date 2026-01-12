@@ -117,6 +117,9 @@ export default function PlayPage() {
           <div className="result-time" id="resultTime">0.0<small>秒</small></div>
           <div className="result-info" id="resultInfo"></div>
           <div className="btn-group">
+            <button className="btn btn-secondary btn-lg btn-retry" id="btnRetrySubmit" type="button">
+              重新提交
+            </button>
             <button className="btn btn-primary btn-lg" id="btnPlayAgain">
               <span className="btn-icon" aria-hidden="true">
                 <IconRefresh />
