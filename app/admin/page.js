@@ -37,7 +37,6 @@ export default function AdminPage() {
           </a>
         </div>
       </div>
-    </div>
 
       <div className="container">
         <div className="stats-cards" id="statsCards"></div>
