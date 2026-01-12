@@ -7,6 +7,8 @@ bun.lockb
 out/
 build/
 dist/
+!web/dist/
+!web/dist/**
 
 # Database
 data/scores.db
@@ -37,3 +39,14 @@ Thumbs.db
 # Logs
 logs/
 *.log
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+ENV/
+env/
