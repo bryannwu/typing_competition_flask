@@ -1,4 +1,4 @@
-# 三年级打字比赛系统（Flask + Vue + SQLite）
+# 三年级打字比赛系统（Flask + Vue 3 + Element Plus + SQLite）
 
 一个专为小学三年级学生设计的打字练习与比赛系统，主要练习键盘主键位（ASDFGHJKL），带有实时键盘高亮提示和班级排行榜。
 
@@ -22,10 +22,8 @@
 ## 系统要求
 
 - **Python**：3.9+
-- **Node.js**：可选（仅在需要重新构建前端时使用）
 - **操作系统**：Windows / macOS / Linux
 - **浏览器**：现代浏览器（Chrome、Firefox、Safari、Edge 最新版）
-- **网络**：默认从 CDN 加载 Vue（如需离线，可改为本地引入）
 
 ## 快速开始
 
@@ -50,41 +48,7 @@ python app.py
 
 浏览器访问 http://localhost:5000。
 
-> 生产环境只需运行上述命令。前端已构建为 `web/dist`。
-> 若部署环境无法访问外网，请先执行“重新构建前端”，生成本地打包资源。
-
-### 4. 前端开发模式（使用 Vite）
-
-开发前端时建议开启 Vite，并保持 Flask API 同时运行：
-
-```bash
-# 终端 1：启动 Flask API
-cd server
-python app.py
-
-# 终端 2：启动 Vite
-cd web
-npm install
-npm run dev
-```
-
-浏览器访问 http://localhost:5173（API 会代理到 5000）。
-
-你也可以使用统一启动脚本：
-
-```bash
-./scripts/dev.sh
-```
-
-### 5. 重新构建前端（可选）
-
-如果需要修改 Vue 前端，请在构建后再运行 Flask：
-
-```bash
-cd web
-npm install
-npm run build
-```
+> Vue 3 与 Element Plus 已本地化到 `server/static/vendor/`，无需额外构建工具或联网依赖。
 
 ## 使用说明
 
@@ -204,7 +168,7 @@ cp data/scores.db.backup data/scores.db
 ## 技术栈
 
 - **后端**：Flask
-- **前端**：Vue 3 + Vite（`web/dist` 为预构建产物）
+- **前端**：Vue 3（CDN 版本本地化）+ Element Plus（CDN 版本本地化）+ 原生 JS
 - **数据库**：SQLite
 - **样式**：纯 CSS
 
@@ -212,16 +176,18 @@ cp data/scores.db.backup data/scores.db
 
 ```
 typing_competition/
-├── server/               # Flask 后端
-│   ├── app.py            # API 与静态文件托管
-│   ├── db.py             # 数据库操作
-│   └── constants.py      # 配置常量
-├── web/                  # Vue 前端
-│   ├── public/           # 静态资源（CSS/JS）
-│   ├── src/              # Vue 页面与路由
-│   └── dist/             # 预构建产物（生产环境使用）
-├── data/                 # SQLite 数据目录
-│   └── scores.db         # 数据库文件
+├── server/
+│   ├── app.py                 # Flask 路由与 API
+│   ├── db.py                  # 数据库操作
+│   ├── constants.py           # 配置常量
+│   ├── templates/             # Jinja2 模板（SSR）
+│   └── static/
+│       ├── css/               # 样式
+│       ├── js/                # 原生 JS
+│       ├── images/            # 图片资源
+│       └── vendor/            # Vue / Element Plus 本地化文件
+├── data/                      # SQLite 数据目录
+│   └── scores.db              # 数据库文件
 └── README.md
 ```
 

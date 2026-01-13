@@ -19,11 +19,6 @@ fi
 
 echo "Using Python command: $PYTHON_CMD"
 
-if [ ! -d "web/node_modules" ]; then
-  echo "Missing web/node_modules. Run: cd web && npm install" >&2
-  exit 1
-fi
-
 # Check if Flask is installed
 if ! $PYTHON_CMD -c "import flask" 2>/dev/null; then
   PIP_CMD="${PYTHON_CMD/python/pip}"
@@ -31,22 +26,5 @@ if ! $PYTHON_CMD -c "import flask" 2>/dev/null; then
   exit 1
 fi
 
-cleanup() {
-  if [ -n "${API_PID:-}" ]; then
-    kill "$API_PID" 2>/dev/null || true
-  fi
-  if [ -n "${VITE_PID:-}" ]; then
-    kill "$VITE_PID" 2>/dev/null || true
-  fi
-}
-trap cleanup EXIT INT TERM
-
 echo "Starting Flask server..."
-$PYTHON_CMD server/app.py &
-API_PID=$!
-
-echo "Starting Vite dev server..."
-npm --prefix web run dev &
-VITE_PID=$!
-
-wait
+$PYTHON_CMD server/app.py

@@ -5,7 +5,7 @@ import time
 from pathlib import Path
 from urllib.parse import quote
 
-from flask import Flask, g, jsonify, make_response, redirect, request, send_from_directory
+from flask import Flask, g, jsonify, make_response, redirect, render_template, request
 
 try:
     from .constants import ADMIN_PASSWORD, CHAR_COUNT, CLASSES, OTHER_KEYS, PRACTICE_KEYS
@@ -14,10 +14,16 @@ except ImportError:  # Allow running as a script from the server/ directory.
     from constants import ADMIN_PASSWORD, CHAR_COUNT, CLASSES, OTHER_KEYS, PRACTICE_KEYS
     from db import DB_PATH, get_db, get_setting, now_timestamp, set_setting
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-DIST_DIR = BASE_DIR / 'web' / 'dist'
+BASE_DIR = Path(__file__).resolve().parent
+STATIC_DIR = BASE_DIR / 'static'
+TEMPLATE_DIR = BASE_DIR / 'templates'
 
-app = Flask(__name__)
+app = Flask(
+    __name__,
+    static_folder=str(STATIC_DIR),
+    static_url_path='/static',
+    template_folder=str(TEMPLATE_DIR),
+)
 app.json.ensure_ascii = False
 
 MAX_RETRIES = 10
@@ -437,19 +443,20 @@ def play():
     student_name = request.cookies.get('student_name')
     if not class_name or not student_name or class_name not in CLASSES:
         return redirect('/')
-    return send_frontend()
+    return render_template('play.html', class_name=class_name, student_name=student_name)
 
 
 @app.route('/admin', methods=['GET'])
 def admin():
     if request.cookies.get('admin_verified') != 'true':
         return redirect('/admin/login')
-    return send_frontend()
+    default_class = CLASSES[0] if CLASSES else ''
+    return render_template('admin.html', classes=CLASSES, default_class=default_class)
 
 
 @app.route('/admin/login', methods=['GET'])
 def admin_login_page():
-    return send_frontend()
+    return render_template('admin_login.html')
 
 
 @app.route('/rank', methods=['GET'])
@@ -465,24 +472,12 @@ def rank_page(class_name):
         if not CLASSES:
             return redirect('/')
         return redirect(f'/rank/{quote(CLASSES[0])}')
-    return send_frontend()
+    return render_template('rank.html', classes=CLASSES, class_name=class_name)
 
 
 @app.route('/', methods=['GET'])
 def home():
-    return send_frontend()
-
-
-@app.route('/<path:path>', methods=['GET'])
-def static_proxy(path):
-    if path.startswith('api/'):
-        return json_error('Not Found', 404)
-
-    file_path = DIST_DIR / path
-    if file_path.is_file():
-        return send_from_directory(DIST_DIR, path)
-
-    return send_frontend()
+    return render_template('home.html', classes=CLASSES)
 
 
 @app.teardown_appcontext
@@ -490,16 +485,6 @@ def close_db(exception):
     db = g.pop('db', None)
     if db is not None:
         db.close()
-
-
-def send_frontend():
-    index_path = DIST_DIR / 'index.html'
-    if not index_path.exists():
-        return (
-            'Frontend build not found. Run \"npm install\" and \"npm run build\" in the web/ directory.',
-            500,
-        )
-    return send_from_directory(DIST_DIR, 'index.html')
 
 
 if __name__ == '__main__':

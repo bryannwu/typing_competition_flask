@@ -2,13 +2,9 @@
 node_modules/
 bun.lockb
 
-# Next.js
-.next/
-out/
-build/
+# Build
 dist/
-!web/dist/
-!web/dist/**
+build/
 
 # Database
 data/scores.db

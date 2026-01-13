@@ -100,6 +100,10 @@ body {
   overflow-x: hidden;
 }
 
+[v-cloak] {
+  display: none;
+}
+
 /* Background Shapes */
 body::before,
 body::after {
@@ -1863,4 +1867,36 @@ button:focus-visible,
 a:focus-visible {
   outline: 3px solid var(--coral);
   outline-offset: 3px;
+}
+
+/* Error State Styles */
+.result-info .error-title {
+  font-size: 1.3em;
+  font-weight: 600;
+  color: var(--error, #e74c3c);
+  margin-bottom: 1em;
+}
+
+.result-info .error-message {
+  font-size: 1em;
+  color: var(--gray-700, #555);
+  margin-bottom: 0.8em;
+}
+
+.result-info .retry-hint {
+  font-size: 0.9em;
+  color: var(--gray-600, #666);
+  opacity: 0.8;
+  margin-bottom: 1em;
+}
+
+.result-info .retry-instruction {
+  font-size: 0.95em;
+  color: var(--gray-700, #555);
+  line-height: 1.6;
+  background: var(--beige-light, #fdf6ec);
+  padding: 1em;
+  border-radius: 8px;
+  border-left: 3px solid var(--orange, #ff9f43);
+  margin-top: 1em;
 }

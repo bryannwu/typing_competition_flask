@@ -34,24 +34,6 @@ if ! $PYTHON_CMD -c "import waitress" 2>/dev/null; then
   exit 1
 fi
 
-# Check if web/node_modules exists
-if [ ! -d "web/node_modules" ]; then
-  echo "Installing frontend dependencies..."
-  npm --prefix web install
-fi
-
-# Build frontend
-echo "Building frontend for production..."
-npm --prefix web run build
-
-# Check if build succeeded
-if [ ! -d "web/dist" ]; then
-  echo "Frontend build failed. web/dist directory not found." >&2
-  exit 1
-fi
-
-echo "Frontend build completed successfully."
-echo ""
 echo "Starting production server..."
 echo "Server will be available at: http://localhost:5000"
 echo "Press Ctrl+C to stop the server"

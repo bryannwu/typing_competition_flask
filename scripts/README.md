@@ -9,13 +9,6 @@ pip install -r server/requirements.txt
 pip3 install -r server/requirements.txt
 ```
 
-### 2. 安装前端依赖
-```bash
-cd web
-npm install
-cd ..
-```
-
 ## 开发环境
 
 ### 启动开发服务器
@@ -28,12 +21,10 @@ bash scripts/dev.sh
 **说明：**
 - 自动检测并使用正确的 Python 命令（python 或 python3）
 - 启动 Flask 开发服务器（带热重载，端口 5000）
-- 启动 Vite 开发服务器（带热重载和 HMR）
-- 按 Ctrl+C 停止所有服务
+- 按 Ctrl+C 停止服务
 
 **访问地址：**
-- 前端开发服务器: http://localhost:5173
-- API 服务器: http://localhost:5000
+- 应用: http://localhost:5000
 
 ## 生产环境
 
@@ -46,7 +37,6 @@ bash scripts/prod.sh
 
 **说明：**
 - 自动检测并使用正确的 Python 命令
-- 自动构建前端（打包优化后的静态文件）
 - 使用 waitress WSGI 服务器（跨平台，支持 macOS 和 Windows）
 - 按 Ctrl+C 停止服务器
 
@@ -63,8 +53,7 @@ PORT=8080 ./scripts/prod.sh
 1. **开发环境** 使用 Flask 内置开发服务器，不适合生产使用
 2. **生产环境** 使用 waitress，适合小到中型应用的生产部署
 3. 两个脚本都会自动检测操作系统并使用正确的 Python 命令
-4. 生产脚本会自动安装前端依赖并构建（如果需要）
-5. 首次运行生产脚本前，请确保已安装 waitress：
+4. 首次运行生产脚本前，请确保已安装 waitress：
    ```bash
    pip install waitress
    # 或
@@ -131,12 +120,7 @@ python3 scripts/test_concurrency.py --users 50 --url http://your-server:5000
 - 检查是否安装了 Flask: `python3 -c "import flask"`
 - 查看错误信息，可能是端口被占用
 
-### 前端构建失败
-- 删除 `web/node_modules` 和 `web/dist`
-- 重新运行 `cd web && npm install && npm run build`
-
 ### 端口被占用
-- 开发环境：修改 `web/vite.config.js` 中的端口
 - 生产环境：使用 `PORT=8080 ./scripts/prod.sh` 指定其他端口
 
 ### 并发性能问题
