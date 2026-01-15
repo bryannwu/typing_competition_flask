@@ -55,7 +55,10 @@
           const data = await response.json();
 
           if (data.success) {
-            window.location.href = '/admin';
+            // 延迟跳转，确保cookie已经设置
+            setTimeout(() => {
+              window.location.href = '/admin';
+            }, 100);
             return;
           }
 
