@@ -49,7 +49,8 @@ let gameState = {
   isRunning: false,    // 是否进行中
   isFinished: false,   // 是否完成
   lastSubmit: null,    // 最近一次提交数据
-  retryCount: 0        // 重试次数
+  retryCount: 0,       // 重试次数
+  roundId: 0           // 当前局标识（用于避免异步覆盖）
 };
 
 // 排行榜刷新间隔（毫秒）
@@ -58,6 +59,9 @@ let leaderboardInterval = null;
 
 // 计时器显示状态
 let timerVisible = false;
+
+// 当前局唯一标识，用于避免异步回调覆盖新一局的 UI
+let roundIdSeed = 0;
 
 const BEST_ENCOURAGEMENTS = [
   '太棒了！新纪录到手！',
@@ -284,7 +288,7 @@ async function fetchQuestion() {
     const otherKeys = 'QWERTYUIOPZXCVBNM';
     let chars = '';
     for (let i = 0; i < 50; i += 1) {
-      const pool = Math.random() < 0.8 ? practiceKeys : otherKeys;
+      const pool = Math.random() < 0.9 ? practiceKeys : otherKeys;
       chars += pool[Math.floor(Math.random() * pool.length)];
     }
     return chars;
@@ -380,11 +384,36 @@ function escapeHtml(text) {
  * 显示结果弹窗
  */
 function showResult(time, submitResult) {
+  renderResult(time, submitResult);
+  elements.resultModal.classList.add('show');
+}
+
+/**
+ * 渲染结果弹窗内容（不强制显示/隐藏）
+ */
+function renderResult(time, submitResult) {
   const timeText = time.toFixed(1);
   elements.resultTime.innerHTML = `${timeText}<small>秒</small>`;
 
   // 获取结果弹窗内容元素
   const modalContent = elements.resultModal.querySelector('.result-modal');
+
+  // 提交中：先展示用时，避免网络/数据库繁忙导致弹窗迟迟不出现
+  if (submitResult == null) {
+    elements.resultInfo.innerHTML = '<p>成绩保存中，请稍候…</p>';
+
+    if (modalContent) {
+      modalContent.classList.remove('new-record');
+      modalContent.classList.remove('show-retry');
+    }
+
+    if (elements.btnRetrySubmit) {
+      elements.btnRetrySubmit.disabled = true;
+      elements.btnRetrySubmit.textContent = '提交中...';
+    }
+
+    return;
+  }
 
   if (submitResult.success) {
     let info = '';
@@ -435,8 +464,6 @@ function showResult(time, submitResult) {
     elements.btnRetrySubmit.disabled = false;
     elements.btnRetrySubmit.textContent = '重新提交';
   }
-
-  elements.resultModal.classList.add('show');
 }
 
 /**
@@ -494,6 +521,8 @@ async function gameFinished() {
   gameState.isRunning = false;
   gameState.isFinished = true;
 
+  const finishedRoundId = gameState.roundId;
+
   const time = (gameState.endTime - gameState.startTime) / 1000;
 
   // 计算正确率
@@ -502,13 +531,23 @@ async function gameFinished() {
 
   // 提交成绩（包含正确率）
   gameState.lastSubmit = { time, accuracy };
+
+  // 立即显示用时弹窗（先显示“保存中”），避免接口等待导致无弹窗
+  showResult(time, null);
+
   const result = await submitScore(time, accuracy);
 
-  // 刷新排行榜
-  await loadLeaderboard();
+  // 如果用户已经开始新一局，则不再更新旧局弹窗
+  if (gameState.roundId !== finishedRoundId) {
+    loadLeaderboard();
+    return;
+  }
 
-  // 显示结果
-  showResult(time, result);
+  // 更新弹窗内容（不强制重新打开，避免用户关闭后又弹出）
+  renderResult(time, result);
+
+  // 刷新排行榜（不阻塞弹窗展示）
+  loadLeaderboard();
 }
 
 /**
@@ -576,7 +615,9 @@ function handleKeyPress(e) {
         updateKeyboardHighlight(gameState.chars[gameState.currentIndex]);
       } else {
         // 完成
-        gameFinished();
+        gameFinished().catch((error) => {
+          console.error('游戏完成处理失败:', error);
+        });
       }
     } else {
       // 错误
@@ -601,6 +642,7 @@ function handleKeyPress(e) {
  * 开始新游戏
  */
 async function startNewGame() {
+  roundIdSeed += 1;
   // 重置状态
   gameState = {
     chars: '',
@@ -613,7 +655,8 @@ async function startNewGame() {
     isRunning: false,
     isFinished: false,
     lastSubmit: null,
-    retryCount: 0
+    retryCount: 0,
+    roundId: roundIdSeed
   };
 
   // 重置显示

@@ -12,12 +12,20 @@ try:
         ADMIN_PASSWORD,
         CHAR_COUNT,
         CLASSES,
+        HOME_ROW_RATIO,
         OTHER_KEYS,
         PRACTICE_KEYS,
     )
     from .db import DB_PATH, get_db, get_setting, now_timestamp, set_setting
 except ImportError:  # Allow running as a script from the server/ directory.
-    from constants import ADMIN_PASSWORD, CHAR_COUNT, CLASSES, OTHER_KEYS, PRACTICE_KEYS
+    from constants import (
+        ADMIN_PASSWORD,
+        CHAR_COUNT,
+        CLASSES,
+        HOME_ROW_RATIO,
+        OTHER_KEYS,
+        PRACTICE_KEYS,
+    )
     from db import DB_PATH, get_db, get_setting, now_timestamp, set_setting
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -47,6 +55,22 @@ def is_busy_error(error):
     return "database is locked" in message or "database is busy" in message
 
 
+def is_admin_verified():
+    return request.cookies.get("admin_verified") == "true"
+
+
+def parse_home_ratio(value, default_value):
+    try:
+        ratio = int(value)
+    except (TypeError, ValueError):
+        ratio = default_value
+
+    if not math.isfinite(ratio):
+        ratio = default_value
+
+    return max(50, min(100, ratio))
+
+
 @app.route("/api/question", methods=["GET"])
 def api_question():
     char_count_raw = get_setting("char_count", CHAR_COUNT)
@@ -58,9 +82,13 @@ def api_question():
     if not math.isfinite(char_count):
         char_count = CHAR_COUNT
 
+    home_ratio_raw = get_setting("home_ratio", HOME_ROW_RATIO)
+    home_ratio = parse_home_ratio(home_ratio_raw, HOME_ROW_RATIO)
+    home_ratio_value = home_ratio / 100
+
     chars = []
     for _ in range(char_count):
-        if random.random() < 0.8:
+        if random.random() < home_ratio_value:
             chars.append(random.choice(PRACTICE_KEYS))
         else:
             chars.append(random.choice(OTHER_KEYS))
@@ -253,7 +281,12 @@ def api_settings_get():
     if not math.isfinite(char_count):
         char_count = CHAR_COUNT
 
-    return jsonify({"success": True, "char_count": char_count})
+    home_ratio_raw = get_setting("home_ratio", HOME_ROW_RATIO)
+    home_ratio = parse_home_ratio(home_ratio_raw, HOME_ROW_RATIO)
+
+    return jsonify(
+        {"success": True, "char_count": char_count, "home_ratio": home_ratio}
+    )
 
 
 @app.route("/api/settings", methods=["POST"])
@@ -262,10 +295,11 @@ def api_settings_post():
     if data is None:
         return json_error("数据格式错误", 400)
 
-    password = data.get("password") or ""
     char_count_value = data.get("char_count")
+    home_ratio_value = data.get("home_ratio")
 
-    if password != ADMIN_PASSWORD:
+    password = data.get("password") or ""
+    if not is_admin_verified() and password != ADMIN_PASSWORD:
         return json_error("密码错误", 401)
 
     try:
@@ -276,7 +310,21 @@ def api_settings_post():
     if char_count < 10 or char_count > 200:
         return json_error("字符数必须在 10-200 之间", 400)
 
+    if home_ratio_value is None:
+        home_ratio = parse_home_ratio(
+            get_setting("home_ratio", HOME_ROW_RATIO), HOME_ROW_RATIO
+        )
+    else:
+        try:
+            home_ratio = int(home_ratio_value)
+        except (TypeError, ValueError):
+            return json_error("无效的主键位比例", 400)
+
+        if home_ratio < 50 or home_ratio > 100:
+            return json_error("主键位比例必须在 50-100 之间", 400)
+
     set_setting("char_count", char_count)
+    set_setting("home_ratio", home_ratio)
 
     return jsonify(
         {"success": True, "message": f"设置已更新：每局字符数 = {char_count}"}
@@ -326,8 +374,7 @@ def api_clear_class():
 
     class_name = data.get("class_name") or ""
     password = data.get("password") or ""
-
-    if password != ADMIN_PASSWORD:
+    if not is_admin_verified() and password != ADMIN_PASSWORD:
         return json_error("密码错误", 401)
 
     if class_name not in CLASSES:

@@ -6,9 +6,9 @@ from pathlib import Path
 from flask import g
 
 try:
-    from .constants import CHAR_COUNT
+    from .constants import CHAR_COUNT, HOME_ROW_RATIO
 except ImportError:  # Allow running as a script from the server/ directory.
-    from constants import CHAR_COUNT
+    from constants import CHAR_COUNT, HOME_ROW_RATIO
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DB_PATH = BASE_DIR / 'data' / 'scores.db'
@@ -52,6 +52,10 @@ def init_db(conn):
     conn.execute(
         'INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)',
         ('char_count', str(CHAR_COUNT))
+    )
+    conn.execute(
+        'INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)',
+        ('home_ratio', str(HOME_ROW_RATIO))
     )
 
     conn.execute('CREATE INDEX IF NOT EXISTS idx_class_name ON scores(class_name)')

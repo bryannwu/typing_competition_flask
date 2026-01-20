@@ -12,17 +12,16 @@
 
   const clearModal = document.getElementById('clearModal');
   const clearClassName = document.getElementById('clearClassName');
-  const clearPassword = document.getElementById('clearPassword');
   const clearError = document.getElementById('clearError');
   const clearCancel = document.getElementById('clearCancel');
   const clearConfirm = document.getElementById('clearConfirm');
 
   const settingsModal = document.getElementById('settingsModal');
-  const settingsPassword = document.getElementById('settingsPassword');
   const settingsError = document.getElementById('settingsError');
   const settingsCancel = document.getElementById('settingsCancel');
   const settingsConfirm = document.getElementById('settingsConfirm');
   const charCountInput = document.getElementById('charCountInput');
+  const homeRatioInput = document.getElementById('homeRatioInput');
 
   const tableTitle = document.getElementById('tableTitle');
   const rankBody = document.getElementById('rankBody');
@@ -160,10 +159,6 @@
     if (clearClassName) {
       clearClassName.textContent = currentClass;
     }
-    if (clearPassword) {
-      clearPassword.value = '';
-      clearPassword.focus();
-    }
     if (clearError) {
       clearError.textContent = '';
     }
@@ -176,13 +171,7 @@
   }
 
   async function confirmClear() {
-    if (!clearPassword || !clearError) return;
-    const password = clearPassword.value;
-
-    if (!password) {
-      clearError.textContent = '请输入管理员密码';
-      return;
-    }
+    if (!clearError) return;
 
     try {
       const response = await fetch('/api/clear-class', {
@@ -191,8 +180,7 @@
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          class_name: currentClass,
-          password
+          class_name: currentClass
         })
       });
 
@@ -204,8 +192,6 @@
         refreshData();
       } else {
         clearError.textContent = data.message || '清空失败，请重试';
-        clearPassword.value = '';
-        clearPassword.focus();
       }
     } catch (error) {
       clearError.textContent = '操作失败，请重试';
@@ -213,12 +199,13 @@
   }
 
   async function loadSettings() {
-    if (!charCountInput) return;
+    if (!charCountInput || !homeRatioInput) return;
     try {
       const response = await fetch('/api/settings');
       const data = await response.json();
       if (data.success) {
         charCountInput.value = data.char_count;
+        homeRatioInput.value = data.home_ratio;
       }
     } catch (error) {
       console.error('加载设置失败:', error);
@@ -227,10 +214,6 @@
 
   function showSettingsModal() {
     if (!settingsModal) return;
-    if (settingsPassword) {
-      settingsPassword.value = '';
-      settingsPassword.focus();
-    }
     if (settingsError) {
       settingsError.textContent = '';
     }
@@ -243,14 +226,9 @@
   }
 
   async function confirmSettings() {
-    if (!settingsPassword || !settingsError || !charCountInput) return;
-    const password = settingsPassword.value;
+    if (!settingsError || !charCountInput || !homeRatioInput) return;
     const charCount = charCountInput.value;
-
-    if (!password) {
-      settingsError.textContent = '请输入管理员密码';
-      return;
-    }
+    const homeRatio = homeRatioInput.value;
 
     try {
       const response = await fetch('/api/settings', {
@@ -259,8 +237,8 @@
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          password,
-          char_count: charCount
+          char_count: charCount,
+          home_ratio: homeRatio
         })
       });
 
@@ -271,8 +249,6 @@
         alert(data.message);
       } else {
         settingsError.textContent = data.message || '保存失败，请重试';
-        settingsPassword.value = '';
-        settingsPassword.focus();
       }
     } catch (error) {
       settingsError.textContent = '操作失败，请重试';
@@ -314,14 +290,6 @@
     clearConfirm.addEventListener('click', confirmClear);
   }
 
-  if (clearPassword) {
-    clearPassword.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') {
-        confirmClear();
-      }
-    });
-  }
-
   if (clearModal) {
     clearModal.addEventListener('click', (event) => {
       if (event.target === clearModal) {
@@ -336,14 +304,6 @@
 
   if (settingsConfirm) {
     settingsConfirm.addEventListener('click', confirmSettings);
-  }
-
-  if (settingsPassword) {
-    settingsPassword.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') {
-        confirmSettings();
-      }
-    });
   }
 
   if (settingsModal) {
